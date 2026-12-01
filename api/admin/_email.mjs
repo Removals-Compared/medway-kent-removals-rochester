@@ -144,3 +144,25 @@ export async function sendMoveConfirmation(quote, appt) {
     html: shell(heading, intro, rows),
   });
 }
+
+// Sent only when the admin ticks "Email the customer the new date" while
+// rescheduling a booking. previousISO is the date it was moved from.
+export async function sendRescheduleNotice(quote, appt, previousISO) {
+  const what = appt.type === 'survey' ? 'survey' : appt.type === 'packing' ? 'packing day' : 'moving day';
+  const label = what.charAt(0).toUpperCase() + what.slice(1);
+  const rows = [
+    [`New ${what === 'survey' ? 'survey' : what.replace(' day', '')} date`, fmtDate(appt.scheduled_for)],
+    ['Start time', fmtTime(appt.scheduled_for)],
+    ['Previously', previousISO ? `${fmtDate(previousISO)} at ${fmtTime(previousISO)}` : ''],
+    ['Address', appt.address || quote.from_postcode],
+  ];
+  const heading = `Your ${what} has a new date`;
+  const intro = `Hi ${quote.name || 'there'}, your ${what} with ${BRAND} has been moved. Here are the new details. If anything looks wrong, call us on ${PHONE}:`;
+  await transport().sendMail({
+    from: `${BRAND} <${process.env.GMAIL_USER}>`,
+    to: quote.email,
+    subject: `${label} moved to ${fmtDate(appt.scheduled_for)}`,
+    text: textVersion(heading, rows),
+    html: shell(heading, intro, rows),
+  });
+}

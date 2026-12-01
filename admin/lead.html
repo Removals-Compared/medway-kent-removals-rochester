@@ -746,18 +746,19 @@
       const id = b.dataset.apptId, f = form(id);
       const date = f.querySelector('.appt-new-date').value, time = f.querySelector('.appt-new-time').value;
       if (!date || !time){ apptFlash(id, 'Please choose a date and time.', false); return; }
+      const notify = f.querySelector('.appt-notify').checked;
       b.disabled = true;
       try {
         const r = await api('/api/admin/appointment', {
           method:'PATCH', headers:{'Content-Type':'application/json'},
-          body: JSON.stringify({ id, scheduled_for: new Date(date + 'T' + time).toISOString() }),
+          body: JSON.stringify({ id, scheduled_for: new Date(date + 'T' + time).toISOString(), notify }),
         });
         const data = await r.json().catch(() => ({}));
         if (r.ok && data.ok){
           const errs = data.errors || [];
           pendingFlash = errs.length
-            ? { id:'flash-appt', msg:'Booking moved, but the calendar did not update: ' + errs.map((e) => e.message).join(' '), ok:false }
-            : { id:'flash-appt', msg:'Booking moved. No email was sent to the customer.', ok:true };
+            ? { id:'flash-appt', msg:'Booking moved, but ' + errs.map((e) => (e.step === 'email' ? 'the email was not sent' : 'the calendar did not update') + ' (' + e.message + ')').join(' and '), ok:false }
+            : { id:'flash-appt', msg: data.emailed ? 'Booking moved. The customer has been emailed the new date.' : 'Booking moved. No email was sent to the customer.', ok:true };
           await load();
         } else { apptFlash(id, 'Could not move it: ' + (data.error || 'error'), false); b.disabled = false; }
       } catch { apptFlash(id, 'Network error, please try again.', false); b.disabled = false; }
@@ -810,7 +811,8 @@
             <div><label>New date</label><input type="date" class="appt-new-date" value="${esc(localParts(a.scheduled_for).date)}"></div>
             <div><label>New time</label><input type="time" class="appt-new-time" value="${esc(localParts(a.scheduled_for).time)}"></div>
           </div>
-          <p class="muted" style="font-size:12px;margin:6px 0">The customer is not emailed. Your Google Calendar entry moves too.</p>
+          <label style="display:flex;align-items:center;gap:8px;margin:10px 0 4px;font-weight:600"><input type="checkbox" class="appt-notify" checked style="width:auto"> Email the customer the new date</label>
+          <p class="muted" style="font-size:12px;margin:0 0 6px">Untick to move it quietly. Your Google Calendar entry moves either way.</p>
           <div class="btn-row">
             <button type="button" class="btn appt-resched-save" data-appt-id="${esc(a.id)}" style="padding:7px 14px">Save new date</button>
             <button type="button" class="btn appt-resched-cancel" data-appt-id="${esc(a.id)}" style="padding:7px 14px">Cancel</button>

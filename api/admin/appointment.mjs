@@ -3,14 +3,14 @@ import { getQuote, createAppointment, updateAppointment, fetchMovesOnDate,
   getAppointment, deleteAppointment, updateQuote, appendNote, logActivity } from './_db.mjs';
 import { createEvent, updateEvent, deleteEvent } from './_gcal.mjs';
 import { rescheduleAppointment, removeAppointment } from './_appt-actions.mjs';
-import { sendSurveyConfirmation, sendMoveConfirmation, sendPackingConfirmation } from './_email.mjs';
+import { sendSurveyConfirmation, sendMoveConfirmation, sendPackingConfirmation, sendRescheduleNotice } from './_email.mjs';
 
 export default async function handler(req, res) {
   const role = requireAuth(req, res);
   if (!role) return;
   const actor = role === 'staff' ? (req._staffName || 'staff') : (process.env.ADMIN_NAME || 'Amos Osho');
   const deps = { getAppointment, updateAppointment, deleteAppointment, getQuote, updateQuote,
-    appendNote, logActivity, updateEvent, deleteEvent };
+    appendNote, logActivity, updateEvent, deleteEvent, sendRescheduleNotice };
 
   // DELETE: remove a booking made by mistake. Silent: the customer is never
   // emailed. Admin only, like every other delete in the dashboard.
@@ -26,11 +26,11 @@ export default async function handler(req, res) {
     }
   }
 
-  // PATCH with scheduled_for: move a booking to a new date/time. Silent: the
-  // customer is never emailed and the calendar guest is not notified.
+  // PATCH with scheduled_for: move a booking to a new date/time. The customer
+  // is emailed the new date only when notify is true (a tick box on the page).
   if (req.method === 'PATCH' && req.body && req.body.scheduled_for !== undefined) {
     try {
-      const out = await rescheduleAppointment(deps, { id: req.body.id, scheduled_for: req.body.scheduled_for, actor });
+      const out = await rescheduleAppointment(deps, { id: req.body.id, scheduled_for: req.body.scheduled_for, actor, notify: req.body.notify === true });
       return res.status(out.status).json(out.body);
     } catch (e) {
       console.error('appointment.js reschedule', e);

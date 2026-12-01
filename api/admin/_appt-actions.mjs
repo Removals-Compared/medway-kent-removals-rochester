@@ -12,7 +12,7 @@ const fmt = (iso) => new Date(iso).toLocaleString('en-GB', {
 // The calendar day in the UK for a UTC instant, as YYYY-MM-DD.
 const ukDay = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
 
-export async function rescheduleAppointment(deps, { id, scheduled_for, actor }) {
+export async function rescheduleAppointment(deps, { id, scheduled_for, actor, notify = false }) {
   if (!id || !scheduled_for) return { status: 400, body: { error: 'id and scheduled_for are required' } };
   const when = new Date(scheduled_for);
   if (isNaN(when)) return { status: 400, body: { error: 'invalid date' } };
@@ -44,16 +44,29 @@ export async function rescheduleAppointment(deps, { id, scheduled_for, actor }) 
     try { quote = await deps.updateQuote(before.lead_id, { move_date: ukDay(iso), updated_at: new Date().toISOString() }); } catch {}
   }
 
-  // 4. Audit trail.
+  // 4. Customer email, only when asked for (notify === true). Never by default.
+  let lead = quote;
+  let emailed = false;
+  if (notify === true) {
+    try {
+      if (!lead) lead = await deps.getQuote(before.lead_id);
+      if (lead && lead.email) { await deps.sendRescheduleNotice(lead, appointment, before.scheduled_for); emailed = true; }
+      else errors.push({ step: 'email', message: 'no customer email on file' });
+    } catch (e) {
+      errors.push({ step: 'email', message: String(e.message || e) });
+    }
+  }
+
+  // 5. Audit trail.
   const label = LABEL[before.type] || 'Booking';
   const detail = `${label} moved from ${fmt(before.scheduled_for)} to ${fmt(iso)}`;
-  try { await deps.appendNote(before.lead_id, `${detail} by ${actor} (customer not emailed)`); } catch {}
+  try { await deps.appendNote(before.lead_id, `${detail} by ${actor} (${emailed ? 'customer emailed the new date' : 'customer not emailed'})`); } catch {}
   try {
-    const lead = quote || await deps.getQuote(before.lead_id);
+    if (!lead) lead = await deps.getQuote(before.lead_id);
     await deps.logActivity({ actor, action: 'rescheduled booking', lead_id: before.lead_id, lead_name: lead && lead.name, detail });
   } catch {}
 
-  return { status: 200, body: { ok: true, appointment, errors, move_date: quote ? quote.move_date : undefined } };
+  return { status: 200, body: { ok: true, appointment, errors, emailed, move_date: quote ? quote.move_date : undefined } };
 }
 
 export async function removeAppointment(deps, { id, actor }) {

@@ -4,7 +4,7 @@ import { rescheduleAppointment, removeAppointment } from '../api/admin/_appt-act
 
 // Fake data layer. `calls` records everything so a test can prove that no
 // customer email function is ever reached (there is none in deps at all).
-function fake(appts, { gcalFails = false } = {}) {
+function fake(appts, { gcalFails = false, emailFails = false } = {}) {
   const calls = [];
   const store = new Map(appts.map((a) => [a.id, { ...a }]));
   const quote = { id: 360, name: 'Test Customer', email: 'c@example.com', move_date: '2026-12-09' };
@@ -18,6 +18,7 @@ function fake(appts, { gcalFails = false } = {}) {
       updateQuote: async (id, f) => { calls.push(['updateQuote', id, f]); Object.assign(quote, f); return quote; },
       appendNote: async (id, text) => { calls.push(['appendNote', id, text]); },
       logActivity: async (row) => { calls.push(['logActivity', row]); },
+      sendRescheduleNotice: async (lead, appt, prev) => { calls.push(['email', lead.email, appt.scheduled_for, prev]); if (emailFails) throw new Error('smtp down'); },
       updateEvent: async (eid, patch) => { calls.push(['updateEvent', eid, patch]); if (gcalFails) throw new Error('gcal update 404'); return eid; },
       deleteEvent: async (eid) => { calls.push(['deleteEvent', eid]); if (gcalFails) throw new Error('gcal delete 500'); return true; },
     },
@@ -88,4 +89,33 @@ test('remove reports an unknown booking and a calendar failure', async () => {
   const out = await removeAppointment(f.deps, { id: 'm1', actor: 'A' });
   assert.equal(out.status, 200);
   assert.equal(out.body.errors[0].step, 'gcal');
+});
+
+test('reschedule never emails unless notify is exactly true', async () => {
+  for (const notify of [undefined, false, 'true', 1]) {
+    const f = fake([move]);
+    const out = await rescheduleAppointment(f.deps, { id: 'm1', scheduled_for: '2026-12-10T10:00:00.000Z', actor: 'Amos', notify });
+    assert.equal(out.body.emailed, false);
+    assert.equal(f.calls.some((c) => c[0] === 'email'), false);
+  }
+});
+
+test('reschedule with notify emails the new date and the old one', async () => {
+  const f = fake([packing]);
+  const out = await rescheduleAppointment(f.deps, { id: 'p1', scheduled_for: '2026-12-09T10:00:00.000Z', actor: 'Amos', notify: true });
+  assert.equal(out.body.emailed, true);
+  assert.deepEqual(f.calls.find((c) => c[0] === 'email'), ['email', 'c@example.com', '2026-12-09T10:00:00.000Z', '2026-12-07T10:00:00.000Z']);
+  assert.match(f.calls.find((c) => c[0] === 'appendNote')[2], /customer emailed the new date/);
+});
+
+test('a failed or impossible email still moves the booking and is reported', async () => {
+  const f = fake([packing], { emailFails: true });
+  const out = await rescheduleAppointment(f.deps, { id: 'p1', scheduled_for: '2026-12-09T10:00:00.000Z', actor: 'Amos', notify: true });
+  assert.equal(out.status, 200);
+  assert.equal(out.body.emailed, false);
+  assert.equal(out.body.errors[0].step, 'email');
+  assert.match(f.calls.find((c) => c[0] === 'appendNote')[2], /customer not emailed/);
+  const g = fake([packing]); g.quote.email = '';
+  const o2 = await rescheduleAppointment(g.deps, { id: 'p1', scheduled_for: '2026-12-09T10:00:00.000Z', actor: 'Amos', notify: true });
+  assert.equal(o2.body.errors[0].message, 'no customer email on file');
 });
