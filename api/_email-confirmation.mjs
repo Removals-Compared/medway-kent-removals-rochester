@@ -19,7 +19,7 @@ const esc = (s) => String(s == null ? '' : s)
 export const COMPANY = {
   name: 'Medway & Kent Removals',
   tagline: 'Professional removals across Kent',
-  address: 'Knight Templar Way, Rochester, Kent ME2 2ZE',
+  address: 'Knights Templar Way, Rochester, Kent ME2 2ZE',
   phone: '01634 971005',
   whatsapp: '07359 917380',
   whatsappLink: 'https://wa.me/447359917380',

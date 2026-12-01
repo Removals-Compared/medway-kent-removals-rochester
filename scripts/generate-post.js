@@ -110,7 +110,7 @@ function httpsPost(url, data, headers = {}) {
 async function generateBlogPost(post) {
   console.log('\n[1/3] Calling Claude API to write blog post...');
 
-  const prompt = `You are writing a fully SEO-optimised blog post for Medway & Kent Removals (medwaykentremovals.co.uk), a professional removal company based at 47 Knight Templar Way, Rochester, Kent, ME2 2ZE. Phone: 01634 971005.
+  const prompt = `You are writing a fully SEO-optimised blog post for Medway & Kent Removals (medwaykentremovals.co.uk), a professional removal company based at 47 Knights Templar Way, Rochester, Kent, ME2 2ZE. Phone: 01634 971005.
 
 Write a complete, detailed blog post for this topic:
 
@@ -177,7 +177,7 @@ function buildHtmlPage(post, articleContent) {
       "name": "Medway and Kent Removals",
       "address": {
         "@type": "PostalAddress",
-        "streetAddress": "47 Knight Templar Way",
+        "streetAddress": "47 Knights Templar Way",
         "addressLocality": "Rochester",
         "addressRegion": "Kent",
         "postalCode": "ME2 2ZE",

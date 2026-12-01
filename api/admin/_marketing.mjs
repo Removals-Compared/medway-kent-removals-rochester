@@ -28,7 +28,7 @@ export const AREAS = {
   ME7: 'Gillingham & Rainham', ME8: 'Gillingham & Rainham',
   ME14: 'Maidstone', ME15: 'Maidstone',
 };
-export const YARD = { lat: 51.384353, lng: 0.484489 }; // Knight Templar Way, ME2 2ZE
+export const YARD = { lat: 51.384353, lng: 0.484489 }; // Knights Templar Way, ME2 2ZE
 const SKIP_SUBTYPES = /land|plot|garage|parking|commercial/i;
 const MAX_MILES = 20; // pins further than this from the yard are agent errors
 const SAME_DOOR_M = 60;   // two Rightmove pins this close, same street/beds/price → one door

@@ -361,7 +361,7 @@ function drawMap(list, planned){
   }
   if (layer) layer.remove();
   layer = L.layerGroup().addTo(map);
-  L.circleMarker([YARD.lat, YARD.lng], { radius: 8, color: '#0d1f3c', fillColor: '#e04e1b', fillOpacity: 1 }).addTo(layer).bindPopup('Yard — Knight Templar Way');
+  L.circleMarker([YARD.lat, YARD.lng], { radius: 8, color: '#0d1f3c', fillColor: '#e04e1b', fillOpacity: 1 }).addTo(layer).bindPopup('Yard — Knights Templar Way');
   if (planned){
     const line = [[route.start.lat, route.start.lng], ...planned.stops.map((d) => [d.lat, d.lng])];
     if (route.from === 'me') L.circleMarker(line[0], { radius: 8, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).addTo(layer).bindPopup('Route start: your location');

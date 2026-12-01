@@ -43,7 +43,7 @@ FAQ_GROUPS = [
  ]),
  ('Our team and special circumstances', [
   ('Are you a registered company, and are your staff vetted or DBS checked?',
-   'Yes. Medway and Kent Removals is registered at Companies House (company number 17190871) and based at Knight Templar Way, Rochester ME2 2ZE. All of our crew are DBS checked and trained in professional manual handling before they work in your home, and we carry full goods in transit and public liability insurance.'),
+   'Yes. Medway and Kent Removals is registered at Companies House (company number 17190871) and based at Knights Templar Way, Rochester ME2 2ZE. All of our crew are DBS checked and trained in professional manual handling before they work in your home, and we carry full goods in transit and public liability insurance.'),
   ('Do you help with bereavement, probate and elderly downsizing moves?',
    'Yes, and we take particular care with them. We move the contents of a loved one\'s home, help families split items between relatives and move older customers into smaller homes, sheltered housing or care. Our crew are patient, unhurried and DBS checked, and we work to timings that suit the family. Call us for a calm, no-pressure conversation.'),
   ('Do you clear rubbish or help me declutter before the move?',
