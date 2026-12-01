@@ -549,6 +549,7 @@
         <div class="card">
           <h2>Appointments &amp; bookings</h2>
           <div id="appt-list">${renderAppts()}</div>
+          <p class="flash" id="flash-appt"></p>
         </div>
       </div>
 
@@ -719,6 +720,68 @@
     });
   }
 
+  // A stored UTC instant as the date and time inputs show it on this device.
+  function localParts(v){
+    const d = new Date(v); if (isNaN(d)) return { date:'', time:'' };
+    const p = (n) => String(n).padStart(2,'0');
+    return { date: d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()), time: p(d.getHours())+':'+p(d.getMinutes()) };
+  }
+
+  function apptFlash(id, msg, ok){
+    const el = document.querySelector('.appt-flash[data-appt-id="' + id + '"]');
+    if (el){ el.textContent = msg; el.className = 'flash appt-flash ' + (ok ? 'ok' : 'err'); }
+  }
+
+  // Reschedule and Remove on an existing booking. Both are silent: no
+  // confirmation email goes to the customer.
+  function wireApptEdit(){
+    const form = (id) => document.querySelector('.appt-resched-form[data-appt-id="' + id + '"]');
+    document.querySelectorAll('.appt-resched').forEach((b) => b.addEventListener('click', () => {
+      const f = form(b.dataset.apptId); if (f) f.style.display = f.style.display === 'none' ? '' : 'none';
+    }));
+    document.querySelectorAll('.appt-resched-cancel').forEach((b) => b.addEventListener('click', () => {
+      const f = form(b.dataset.apptId); if (f) f.style.display = 'none';
+    }));
+    document.querySelectorAll('.appt-resched-save').forEach((b) => b.addEventListener('click', async () => {
+      const id = b.dataset.apptId, f = form(id);
+      const date = f.querySelector('.appt-new-date').value, time = f.querySelector('.appt-new-time').value;
+      if (!date || !time){ apptFlash(id, 'Please choose a date and time.', false); return; }
+      b.disabled = true;
+      try {
+        const r = await api('/api/admin/appointment', {
+          method:'PATCH', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ id, scheduled_for: new Date(date + 'T' + time).toISOString() }),
+        });
+        const data = await r.json().catch(() => ({}));
+        if (r.ok && data.ok){
+          const errs = data.errors || [];
+          pendingFlash = errs.length
+            ? { id:'flash-appt', msg:'Booking moved, but the calendar did not update: ' + errs.map((e) => e.message).join(' '), ok:false }
+            : { id:'flash-appt', msg:'Booking moved. No email was sent to the customer.', ok:true };
+          await load();
+        } else { apptFlash(id, 'Could not move it: ' + (data.error || 'error'), false); b.disabled = false; }
+      } catch { apptFlash(id, 'Network error, please try again.', false); b.disabled = false; }
+    }));
+    document.querySelectorAll('.appt-remove').forEach((b) => b.addEventListener('click', async () => {
+      const id = b.dataset.apptId;
+      const a = APPTS.find((x) => String(x.id) === String(id)) || {};
+      const what = (a.type==='survey'?'survey':a.type==='packing'?'packing day':'moving day') + ' on ' + fmtDT(a.scheduled_for);
+      if (!confirm('Remove the ' + what + '? It also comes off your Google Calendar. The customer is not emailed. This cannot be undone.')) return;
+      b.disabled = true;
+      try {
+        const r = await api('/api/admin/appointment?id=' + encodeURIComponent(id), { method:'DELETE' });
+        const data = await r.json().catch(() => ({}));
+        if (r.ok && data.ok){
+          const errs = data.errors || [];
+          pendingFlash = errs.length
+            ? { id:'flash-appt', msg:'Booking removed, but the calendar entry could not be removed: ' + errs.map((e) => e.message).join(' '), ok:false }
+            : { id:'flash-appt', msg:'Booking removed. No email was sent to the customer.', ok:true };
+          await load();
+        } else { apptFlash(id, 'Could not remove it: ' + (data.error || 'error'), false); b.disabled = false; }
+      } catch { apptFlash(id, 'Network error, please try again.', false); b.disabled = false; }
+    }));
+  }
+
   function renderAppts(){
     if (!APPTS.length) return '<p class="muted">No appointments booked yet.</p>';
     return APPTS.map((a) => {
@@ -738,6 +801,22 @@
           </label>`; }).join('')}
         </div>
         <div class="btn-row"><button type="button" class="btn appt-crew-save" data-appt-id="${esc(a.id)}" style="display:none;padding:7px 14px">Save crew</button></div>
+        <div class="btn-row">
+          <button type="button" class="btn appt-resched" data-appt-id="${esc(a.id)}" style="padding:7px 14px">Reschedule</button>
+          <button type="button" class="btn red appt-remove staff-hide" data-appt-id="${esc(a.id)}" style="padding:7px 14px">Remove</button>
+        </div>
+        <div class="appt-resched-form" data-appt-id="${esc(a.id)}" style="display:none;margin-top:10px">
+          <div class="inline">
+            <div><label>New date</label><input type="date" class="appt-new-date" value="${esc(localParts(a.scheduled_for).date)}"></div>
+            <div><label>New time</label><input type="time" class="appt-new-time" value="${esc(localParts(a.scheduled_for).time)}"></div>
+          </div>
+          <p class="muted" style="font-size:12px;margin:6px 0">The customer is not emailed. Your Google Calendar entry moves too.</p>
+          <div class="btn-row">
+            <button type="button" class="btn appt-resched-save" data-appt-id="${esc(a.id)}" style="padding:7px 14px">Save new date</button>
+            <button type="button" class="btn appt-resched-cancel" data-appt-id="${esc(a.id)}" style="padding:7px 14px">Cancel</button>
+          </div>
+        </div>
+        <p class="flash appt-flash" data-appt-id="${esc(a.id)}"></p>
         ${crew.length ? `<div>${crew.map((e) => {
           const m = CREW.find((c) => c.name === e.name);
           return m ? `<a class="appt-wa" href="https://wa.me/${m.wa}?text=${encodeURIComponent(crewJobMessage(e.name, a, e.role))}" target="_blank" rel="noopener">&#128172; WhatsApp ${esc(e.name)}${e.role ? ' (' + esc(e.role) + ')' : ''}</a>` : '';
@@ -748,6 +827,7 @@
   // Ticking crew on a booking reveals its Save crew button; saving PATCHes
   // the booking, and the WhatsApp links then appear for the saved members.
   function wireApptCrew(){
+    wireApptEdit();
     document.querySelectorAll('.appt-crew-cb').forEach((cb) => cb.addEventListener('change', () => {
       cb.parentElement.classList.toggle('on', cb.checked);
       const sel = cb.parentElement.querySelector('.appt-crew-role');

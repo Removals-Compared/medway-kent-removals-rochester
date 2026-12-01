@@ -159,6 +159,16 @@ export async function appendNote(id, text) {
 export const createAppointment = (row) => insertRow(APPT, row);
 export const updateAppointment = (id, fields) => updateById(APPT, id, fields);
 
+export async function getAppointment(id) {
+  const rows = await q(`SELECT * FROM ${APPT} WHERE id = $1 LIMIT 1`, [id]);
+  return rows[0] || null;
+}
+
+export async function deleteAppointment(id) {
+  const rows = await q(`DELETE FROM ${APPT} WHERE id = $1 RETURNING *`, [id]);
+  return rows[0] || null;
+}
+
 // Swallow errors: on a fresh schema (appointments not created yet) the page
 // must still load. Returns [] on any failure rather than throwing.
 export async function fetchAppointmentsByLeadIds(ids) {

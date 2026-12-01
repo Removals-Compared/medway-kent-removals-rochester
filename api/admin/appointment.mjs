@@ -1,10 +1,42 @@
 import { requireAuth } from './_session.mjs';
-import { getQuote, createAppointment, updateAppointment, fetchMovesOnDate } from './_db.mjs';
-import { createEvent } from './_gcal.mjs';
+import { getQuote, createAppointment, updateAppointment, fetchMovesOnDate,
+  getAppointment, deleteAppointment, updateQuote, appendNote, logActivity } from './_db.mjs';
+import { createEvent, updateEvent, deleteEvent } from './_gcal.mjs';
+import { rescheduleAppointment, removeAppointment } from './_appt-actions.mjs';
 import { sendSurveyConfirmation, sendMoveConfirmation, sendPackingConfirmation } from './_email.mjs';
 
 export default async function handler(req, res) {
-  if (!requireAuth(req, res)) return;
+  const role = requireAuth(req, res);
+  if (!role) return;
+  const actor = role === 'staff' ? (req._staffName || 'staff') : (process.env.ADMIN_NAME || 'Amos Osho');
+  const deps = { getAppointment, updateAppointment, deleteAppointment, getQuote, updateQuote,
+    appendNote, logActivity, updateEvent, deleteEvent };
+
+  // DELETE: remove a booking made by mistake. Silent: the customer is never
+  // emailed. Admin only, like every other delete in the dashboard.
+  if (req.method === 'DELETE') {
+    try {
+      if (role === 'staff') return res.status(403).json({ error: 'removing a booking is not available on the staff login' });
+      const id = (req.body && req.body.id) || req.query.id;
+      const out = await removeAppointment(deps, { id, actor });
+      return res.status(out.status).json(out.body);
+    } catch (e) {
+      console.error('appointment.js DELETE', e);
+      return res.status(500).json({ ok: false, error: String(e.message || e) });
+    }
+  }
+
+  // PATCH with scheduled_for: move a booking to a new date/time. Silent: the
+  // customer is never emailed and the calendar guest is not notified.
+  if (req.method === 'PATCH' && req.body && req.body.scheduled_for !== undefined) {
+    try {
+      const out = await rescheduleAppointment(deps, { id: req.body.id, scheduled_for: req.body.scheduled_for, actor });
+      return res.status(out.status).json(out.body);
+    } catch (e) {
+      console.error('appointment.js reschedule', e);
+      return res.status(500).json({ ok: false, error: String(e.message || e) });
+    }
+  }
 
   // PATCH: save the crew assigned to an existing booking. Crew is internal
   // only — it never reaches the customer confirmation emails.
