@@ -1,0 +1,417 @@
+Local AI Visibility
+
+Track when AI assistants mention your business to customers searching locally.
+
+Settings
+Update data
+Last updated 2 minutes ago
+What's new?
+
+Local AI Visibility Score
+
+43/100
+
+Visibility is moderate (score 43.1, up 22 points) but with room to grow. Biggest gap: you’re strong in ChatGPT/AI Mode (up to 80% mention rate) yet appear in only 25% of AI Overviews, so Google-focused visibility is lagging.
+
+See how AI describes you
+Platforms
+How your visibility breaks down across each AI platform.
+AI platform
+All platforms
+Prompt type
+All prompts
+
+Visibility score
+
+43
+
+/100
+
+22.1
+ChatGPT
+Google AI Mode
+Google AI Overview
+Oct 15
+Nov 10
+Nov 11
+Dec 1
+0
+25
+50
+75
+100
+
+Mention rate
+
+67%
+27.5
+ChatGPT
+Google AI Mode
+Google AI Overview
+Oct 15
+Nov 10
+Nov 11
+Dec 1
+0
+25
+50
+75
+100
+
+Share of voice
+
+18%
+8.3
+ChatGPT
+Google AI Mode
+Google AI Overview
+Oct 15
+Nov 10
+Nov 11
+Dec 1
+0
+25
+50
+75
+100
+
+Avg. position
+
+#2.6
+0.6
+ChatGPT
+Google AI Mode
+Google AI Overview
+Oct 15
+Nov 10
+Nov 11
+Dec 1
+1
+5
+10
+15
+20
+Prompts
+The questions you track, and how often you show up in the answers.
+Prompt
+
+Type
+
+Visibility score
+
+Mention rate
+
+Share of voice
+
+Avg. position
+
+Platform breakdown
+
+house movers Unbranded
+58
+
+100%
+
+29%
+
+#3
+
+house removals medway Unbranded
+68
+
+100%
+
+29%
+
+#3.5
+
+moving from kent Unbranded
+0
+
+0%
+
+—
+Not available
+
+—
+Not available
+
+removal company chatham Unbranded
+22
+
+50%
+
+10%
+
+#4
+
+removal company cliffe Unbranded
+71
+
+100%
+
+40%
+
+#1
+
+removal company lordswood Unbranded
+30
+
+33%
+
+11%
+
+#2
+
+removals company in TN28 Unbranded
+29
+
+33%
+
+7%
+
+#2
+
+removals company neer me Unbranded
+42
+
+100%
+
+20%
+
+#3.5
+
+removals rochester Unbranded
+76
+
+100%
+
+25%
+
+#3.5
+
+student removals Unbranded
+62
+
+100%
+
+18%
+
+#1.3
+
+1 to 10 of 10 prompts
+
+Competitors
+How your visibility compares with other local businesses.
+Business
+
+Visibility score
+
+Mention rate
+
+Share of voice
+
+Avg. position
+
+Platform breakdown
+
+Rubix Removals and Storage
+
+55
+
+67%
+
+18%
+
+#1.6
+
+Fontana Moving Ltd
+
+31
+
+46%
+
+13%
+
+#2.1
+
+Road Runner Removals
+
+15
+
+33%
+
+9%
+
+#2.9
+
+Hillcross Removals
+
+7
+
+13%
+
+3%
+
+#4
+
+Stranks Removals & Storage Ltd
+
+8
+
+13%
+
+3%
+
+#1.7
+
+New Romney House Clearance
+
+5
+
+8%
+
+2%
+
+#2
+
+Your Man With A Van
+
+3
+
+8%
+
+2%
+
+#4
+
+Relokates Removals
+
+3
+
+8%
+
+2%
+
+#4.5
+
+Osborne Movers Ltd
+
+3
+
+8%
+
+2%
+
+#2
+
+SCS Removals & Storage Limited
+
+3
+
+8%
+
+2%
+
+#4
+
+1 to 10 of 28 competitors
+
+1
+2
+3
+AI sources
+The sites AI platforms cite when they answer your prompts.
+Domain
+
+Citations
+
+Coverage rate
+
+Cited by
+
+google.com
+
+10
+
+17%
+
+ChatGPT, Google AI Overview
+
+medwaykentremovals.co.uk
+
+9
+
+33%
+
+ChatGPT, Google AI Mode, Google AI Overview
+
+checkatrade.com
+
+6
+
+21%
+
+ChatGPT, Google AI Mode
+
+hoa.org.uk
+
+1
+
+4%
+
+Google AI Mode
+
+maidstoneremovals.co.uk
+
+1
+
+4%
+
+Google AI Overview
+
+rubixremovals.co.uk
+
+1
+
+4%
+
+ChatGPT
+
+reallymoving.com
+
+1
+
+4%
+
+ChatGPT
+
+yourmanwithavan.com
+
+1
+
+4%
+
+Google AI Overview
+
+removals.co.uk
+
+1
+
+4%
+
+Google AI Overview
+
+trunkselfstorage.co.uk
+
+1
+
+4%
+
+Google AI Overview
+
+1 to 10 of 15 sources
+
+1
+2
+Oct 15

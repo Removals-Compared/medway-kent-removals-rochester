@@ -42,7 +42,7 @@ function rowsOf(section, headerEnd, valueCount, { lastIsText = false } = {}) {
   const rows = [];
   for (let i = 0; i < lines.length;) {
     const name = lines[i];
-    if (/^Showing \d/.test(name)) break;
+    if (/^(Showing \d|\d+ to \d+ of \d+)/.test(name)) break; // the pager under each table
     const vals = lines.slice(i + 1, i + 1 + valueCount);
     const okVals = lastIsText
       ? vals.length === valueCount && vals.slice(0, -1).every(isValue)
@@ -52,16 +52,38 @@ function rowsOf(section, headerEnd, valueCount, { lastIsText = false } = {}) {
   return rows;
 }
 
-export function parseBrightLocalReport(text) {
+// BrightLocal shows the date three ways: "August 13, 2026", "November 11" (no year) and
+// "2 minutes ago" / "3 hours ago" / "yesterday" straight after pressing Update data.
+function reportDate(raw, today) {
+  const iso = (dt) => dt.toISOString().slice(0, 10);
+  const full = raw.match(/Last updated\s+([A-Za-z]+)\s+(\d{1,2}),\s+(\d{4})/);
+  if (full && MONTHS[full[1].toLowerCase()]) return `${full[3]}-${String(MONTHS[full[1].toLowerCase()]).padStart(2, '0')}-${String(full[2]).padStart(2, '0')}`;
+  const rel = raw.match(/Last updated\s+(just now|today|yesterday|(an?|\d+)\s+(second|minute|hour|day)s?\s+ago)/i);
+  if (rel) {
+    const n = rel[2] ? (/^an?$/i.test(rel[2]) ? 1 : Number(rel[2])) : 0;
+    const unit = (rel[3] || '').toLowerCase();
+    const ms = /yesterday/i.test(rel[1]) ? 864e5 : n * ({ second: 1e3, minute: 6e4, hour: 36e5, day: 864e5 }[unit] || 0);
+    return iso(new Date(today.getTime() - ms));
+  }
+  const short = raw.match(/Last updated\s+([A-Za-z]+)\s+(\d{1,2})\b/);
+  if (short && MONTHS[short[1].toLowerCase()]) {
+    const mk = (y) => new Date(Date.UTC(y, MONTHS[short[1].toLowerCase()] - 1, Number(short[2])));
+    const y = today.getUTCFullYear();
+    return iso(mk(y).getTime() > today.getTime() + 864e5 ? mk(y - 1) : mk(y)); // a date still to come means last year
+  }
+  return null;
+}
+
+export function parseBrightLocalReport(text, { today = new Date() } = {}) {
   const raw = String(text).replace(/\r/g, '');
-  const lines = raw.split('\n').map((l) => l.trim()).filter(Boolean);
-  const d = raw.match(/Last updated\s+([A-Za-z]+)\s+(\d{1,2}),\s+(\d{4})/);
-  if (!d || !MONTHS[d[1].toLowerCase()]) throw new Error('This does not look like a BrightLocal Local AI Visibility page (no "Last updated" date).');
-  const report_date = `${d[3]}-${String(MONTHS[d[1].toLowerCase()]).padStart(2, '0')}-${String(d[2]).padStart(2, '0')}`;
+  // "Not available" fills cells BrightLocal has no number for; dropping it leaves the dash that means the same
+  const lines = raw.split('\n').map((l) => l.trim()).filter((l) => l && !/^not available$/i.test(l));
+  const report_date = reportDate(raw, today);
+  if (!report_date) throw new Error('This does not look like a BrightLocal Local AI Visibility page (no "Last updated" date).');
 
   const after = (label) => { const i = lines.findIndex((l) => l.toLowerCase() === label.toLowerCase()); return i >= 0 ? lines.slice(i + 1, i + 8).find(isValue) : null; };
   const summary = {
-    visibility: num((raw.match(/\(Visibility Score\s+(\d+(?:\.\d+)?),/) || [])[1] ?? after('Local AI Visibility Score')), // the summary sentence is more precise than the rounded headline
+    visibility: num((raw.match(/\((?:Visibility Score|score)\s+(\d+(?:\.\d+)?)/i) || [])[1] ?? (raw.match(/Local AI Visibility Score\s+(\d+(?:\.\d+)?)\s*\/\s*100/) || [])[1] ?? after('Local AI Visibility Score')), // the summary sentence is more precise than the rounded headline
     mention_rate: num(after('Mention rate')),
     share_of_voice: num((raw.match(/Share of Voice\s+(\d+(?:\.\d+)?)%/i) || [])[1] ?? after('Share of voice')),
     avg_position: num(after('Avg. position')),

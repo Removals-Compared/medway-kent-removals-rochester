@@ -31,6 +31,34 @@ test('report rows are flattened for storage, one row per item, keyed by date + k
   assert.ok(rows.every((x) => x.report_date === '2026-08-13'));
 });
 
+test("BrightLocal's newer page layout is read: relative date, 43/100 headline, Not available cells, pager rows", () => {
+  const fresh = fs.readFileSync(new URL('./fixtures/brightlocal-new-layout.txt', import.meta.url), 'utf8');
+  const r = parseBrightLocalReport(fresh, { today: new Date('2026-12-01T12:00:00Z') });
+  assert.equal(r.report_date, '2026-12-01');
+  assert.deepEqual(r.summary, { visibility: 43.1, mention_rate: 67, share_of_voice: 18, avg_position: 2.6 });
+  assert.equal(r.prompts.length, 10);
+  assert.deepEqual(r.prompts.find((p) => p.name === 'moving from kent'), { name: 'moving from kent', branded: false, visibility: 0, mention_rate: 0, share_of_voice: null, avg_position: null });
+  assert.deepEqual(r.prompts.find((p) => p.name === 'student removals'), { name: 'student removals', branded: false, visibility: 62, mention_rate: 100, share_of_voice: 18, avg_position: 1.3 });
+  assert.equal(r.competitors.length, 10);
+  assert.equal(r.competitors[0].name, 'Rubix Removals and Storage');
+  assert.equal(r.sources.length, 10); // the "1 to 10 of 15 sources" pager is not a source
+  assert.ok(r.sources.every((x) => /\./.test(x.name)));
+  // without the summary sentence the rounded headline is used
+  assert.equal(parseBrightLocalReport(fresh.replace('(score 43.1, up 22 points)', ''), { today: new Date('2026-12-01T12:00:00Z') }).summary.visibility, 43);
+});
+
+test('the report date is worked out from every way BrightLocal writes it', () => {
+  const fresh = fs.readFileSync(new URL('./fixtures/brightlocal-new-layout.txt', import.meta.url), 'utf8');
+  const on = (label, today) => parseBrightLocalReport(fresh.replace('Last updated 2 minutes ago', `Last updated ${label}`), { today: new Date(today) }).report_date;
+  assert.equal(on('3 hours ago', '2026-12-01T01:00:00Z'), '2026-11-30');
+  assert.equal(on('yesterday', '2026-12-01T12:00:00Z'), '2026-11-30');
+  assert.equal(on('2 days ago', '2026-12-01T12:00:00Z'), '2026-11-29');
+  assert.equal(on('an hour ago', '2026-12-01T12:00:00Z'), '2026-12-01');
+  assert.equal(on('November 11', '2026-12-01T12:00:00Z'), '2026-11-11');
+  assert.equal(on('December 20', '2027-01-05T12:00:00Z'), '2026-12-20');
+  assert.equal(on('August 13, 2026', '2027-01-05T12:00:00Z'), '2026-08-13');
+});
+
 test('a wrong or empty paste is refused with a clear message', () => {
   assert.throws(() => parseBrightLocalReport('hello'), /does not look like a BrightLocal/);
   assert.throws(() => parseBrightLocalReport('Last updated August 13, 2026\nnothing else'), /visibility score/);
