@@ -88,7 +88,7 @@ def sidebar(page, name):
             <div style="font-size:12px;color:var(--muted);line-height:1.9">
               <div>&#128197; Mon to Fri: 7am to 7pm</div>
               <div>&#128197; Saturday: 8am to 5pm</div>
-              <div>&#128197; Sunday: 9am to 2pm</div>
+              <div>&#128197; Sunday: 9am to 5pm</div>
             </div>
           </div>
         </div>
