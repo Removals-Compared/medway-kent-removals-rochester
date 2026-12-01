@@ -124,7 +124,7 @@ export async function deleteEvent(eventId) {
   const calId = process.env.GCAL_CALENDAR_ID || 'primary';
   const token = await getAccessToken();
   const r = await fetch(
-    `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events/${encodeURIComponent(eventId)}`,
+    `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events/${encodeURIComponent(eventId)}?sendUpdates=none`,
     { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }
   );
   // 410 = already deleted; treat as success.
@@ -138,7 +138,7 @@ export async function updateEvent(eventId, patch) {
   const calId = process.env.GCAL_CALENDAR_ID || 'primary';
   const token = await getAccessToken();
   const r = await fetch(
-    `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events/${encodeURIComponent(eventId)}`,
+    `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events/${encodeURIComponent(eventId)}?sendUpdates=none`,
     {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },

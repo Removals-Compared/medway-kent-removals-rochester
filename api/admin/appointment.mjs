@@ -1,10 +1,43 @@
 import { requireAuth } from './_session.mjs';
-import { getQuote, createAppointment, updateAppointment, fetchMovesOnDate } from './_db.mjs';
-import { createEvent } from './_gcal.mjs';
-import { sendSurveyConfirmation, sendMoveConfirmation, sendPackingConfirmation } from './_email.mjs';
+import { getQuote, createAppointment, updateAppointment, fetchMovesOnDate,
+  getAppointment, deleteAppointment, updateQuote, appendNote, logActivity } from './_db.mjs';
+import { createEvent, updateEvent, deleteEvent } from './_gcal.mjs';
+import { rescheduleAppointment, removeAppointment } from './_appt-actions.mjs';
+import { sendSurveyConfirmation, sendMoveConfirmation, sendPackingConfirmation, sendRescheduleNotice, sendCancellationNotice } from './_email.mjs';
 
 export default async function handler(req, res) {
-  if (!requireAuth(req, res)) return;
+  const role = requireAuth(req, res);
+  if (!role) return;
+  const actor = role === 'staff' ? (req._staffName || 'staff') : (process.env.ADMIN_NAME || 'Amos Osho');
+  const deps = { getAppointment, updateAppointment, deleteAppointment, getQuote, updateQuote,
+    appendNote, logActivity, updateEvent, deleteEvent, sendRescheduleNotice, sendCancellationNotice };
+
+  // DELETE: "Remove" takes a booking off silently (made by mistake, a
+  // duplicate). With ?notify=1 it is "Cancel booking": the same removal plus
+  // a cancellation email to the customer. Admin only, like every other delete.
+  if (req.method === 'DELETE') {
+    try {
+      if (role === 'staff') return res.status(403).json({ error: 'removing a booking is not available on the staff login' });
+      const id = (req.body && req.body.id) || req.query.id;
+      const out = await removeAppointment(deps, { id, actor, notify: req.query.notify === '1' });
+      return res.status(out.status).json(out.body);
+    } catch (e) {
+      console.error('appointment.js DELETE', e);
+      return res.status(500).json({ ok: false, error: String(e.message || e) });
+    }
+  }
+
+  // PATCH with scheduled_for: move a booking to a new date/time. The customer
+  // is emailed the new date only when notify is true (a tick box on the page).
+  if (req.method === 'PATCH' && req.body && req.body.scheduled_for !== undefined) {
+    try {
+      const out = await rescheduleAppointment(deps, { id: req.body.id, scheduled_for: req.body.scheduled_for, actor, notify: req.body.notify === true });
+      return res.status(out.status).json(out.body);
+    } catch (e) {
+      console.error('appointment.js reschedule', e);
+      return res.status(500).json({ ok: false, error: String(e.message || e) });
+    }
+  }
 
   // PATCH: save the crew assigned to an existing booking. Crew is internal
   // only — it never reaches the customer confirmation emails.
