@@ -3,22 +3,23 @@ import { getQuote, createAppointment, updateAppointment, fetchMovesOnDate,
   getAppointment, deleteAppointment, updateQuote, appendNote, logActivity } from './_db.mjs';
 import { createEvent, updateEvent, deleteEvent } from './_gcal.mjs';
 import { rescheduleAppointment, removeAppointment } from './_appt-actions.mjs';
-import { sendSurveyConfirmation, sendMoveConfirmation, sendPackingConfirmation, sendRescheduleNotice } from './_email.mjs';
+import { sendSurveyConfirmation, sendMoveConfirmation, sendPackingConfirmation, sendRescheduleNotice, sendCancellationNotice } from './_email.mjs';
 
 export default async function handler(req, res) {
   const role = requireAuth(req, res);
   if (!role) return;
   const actor = role === 'staff' ? (req._staffName || 'staff') : (process.env.ADMIN_NAME || 'Amos Osho');
   const deps = { getAppointment, updateAppointment, deleteAppointment, getQuote, updateQuote,
-    appendNote, logActivity, updateEvent, deleteEvent, sendRescheduleNotice };
+    appendNote, logActivity, updateEvent, deleteEvent, sendRescheduleNotice, sendCancellationNotice };
 
-  // DELETE: remove a booking made by mistake. Silent: the customer is never
-  // emailed. Admin only, like every other delete in the dashboard.
+  // DELETE: "Remove" takes a booking off silently (made by mistake, a
+  // duplicate). With ?notify=1 it is "Cancel booking": the same removal plus
+  // a cancellation email to the customer. Admin only, like every other delete.
   if (req.method === 'DELETE') {
     try {
       if (role === 'staff') return res.status(403).json({ error: 'removing a booking is not available on the staff login' });
       const id = (req.body && req.body.id) || req.query.id;
-      const out = await removeAppointment(deps, { id, actor });
+      const out = await removeAppointment(deps, { id, actor, notify: req.query.notify === '1' });
       return res.status(out.status).json(out.body);
     } catch (e) {
       console.error('appointment.js DELETE', e);

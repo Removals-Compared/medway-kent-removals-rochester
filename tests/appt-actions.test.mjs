@@ -19,6 +19,7 @@ function fake(appts, { gcalFails = false, emailFails = false } = {}) {
       appendNote: async (id, text) => { calls.push(['appendNote', id, text]); },
       logActivity: async (row) => { calls.push(['logActivity', row]); },
       sendRescheduleNotice: async (lead, appt, prev) => { calls.push(['email', lead.email, appt.scheduled_for, prev]); if (emailFails) throw new Error('smtp down'); },
+      sendCancellationNotice: async (lead, appt) => { calls.push(['cancel-email', lead.email, appt.id]); if (emailFails) throw new Error('smtp down'); },
       updateEvent: async (eid, patch) => { calls.push(['updateEvent', eid, patch]); if (gcalFails) throw new Error('gcal update 404'); return eid; },
       deleteEvent: async (eid) => { calls.push(['deleteEvent', eid]); if (gcalFails) throw new Error('gcal delete 500'); return true; },
     },
@@ -118,4 +119,35 @@ test('a failed or impossible email still moves the booking and is reported', asy
   const g = fake([packing]); g.quote.email = '';
   const o2 = await rescheduleAppointment(g.deps, { id: 'p1', scheduled_for: '2026-12-09T10:00:00.000Z', actor: 'Amos', notify: true });
   assert.equal(o2.body.errors[0].message, 'no customer email on file');
+});
+
+test('remove never emails unless notify is exactly true', async () => {
+  for (const notify of [undefined, false, '1', 1]) {
+    const f = fake([move]);
+    const out = await removeAppointment(f.deps, { id: 'm1', actor: 'Amos', notify });
+    assert.equal(out.body.emailed, false);
+    assert.equal(f.calls.some((c) => c[0] === 'cancel-email' || c[0] === 'email'), false);
+    assert.match(f.calls.find((c) => c[0] === 'appendNote')[2], /removed by Amos \(customer not emailed\)/);
+  }
+});
+
+test('cancel removes the booking and emails the cancellation', async () => {
+  const f = fake([move, dupe]);
+  const out = await removeAppointment(f.deps, { id: 'm1', actor: 'Amos', notify: true });
+  assert.equal(out.body.emailed, true);
+  assert.equal(f.store.has('m1'), false);
+  assert.equal(f.store.has('m2'), true);
+  assert.deepEqual(f.calls.find((c) => c[0] === 'cancel-email'), ['cancel-email', 'c@example.com', 'm1']);
+  assert.deepEqual(f.calls.filter((c) => c[0] === 'deleteEvent').map((c) => c[1]), ['ev-m']);
+  assert.match(f.calls.find((c) => c[0] === 'appendNote')[2], /Moving day on .* cancelled by Amos \(customer emailed the cancellation\)/);
+  assert.equal(f.calls.find((c) => c[0] === 'logActivity')[1].action, 'cancelled booking');
+});
+
+test('cancel still removes the booking when the email fails, and says so', async () => {
+  const f = fake([move], { emailFails: true });
+  const out = await removeAppointment(f.deps, { id: 'm1', actor: 'Amos', notify: true });
+  assert.equal(out.status, 200);
+  assert.equal(out.body.emailed, false);
+  assert.equal(out.body.errors[0].step, 'email');
+  assert.equal(f.store.has('m1'), false);
 });

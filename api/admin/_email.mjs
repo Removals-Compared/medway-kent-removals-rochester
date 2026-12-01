@@ -166,3 +166,23 @@ export async function sendRescheduleNotice(quote, appt, previousISO) {
     html: shell(heading, intro, rows),
   });
 }
+
+// Sent only by the "Cancel booking" button. "Remove" never emails.
+export async function sendCancellationNotice(quote, appt) {
+  const what = appt.type === 'survey' ? 'survey' : appt.type === 'packing' ? 'packing day' : 'moving day';
+  const label = what.charAt(0).toUpperCase() + what.slice(1);
+  const rows = [
+    ['Cancelled', label],
+    ['Was booked for', `${fmtDate(appt.scheduled_for)} at ${fmtTime(appt.scheduled_for)}`],
+    ['Address', appt.address || quote.from_postcode],
+  ];
+  const heading = `Your ${what} has been cancelled`;
+  const intro = `Hi ${quote.name || 'there'}, this confirms that your ${what} with ${BRAND} has been cancelled. If you were not expecting this, or would like to rebook, call us on ${PHONE}:`;
+  await transport().sendMail({
+    from: `${BRAND} <${process.env.GMAIL_USER}>`,
+    to: quote.email,
+    subject: `${label} cancelled, ${fmtDate(appt.scheduled_for)}`,
+    text: textVersion(heading, rows),
+    html: shell(heading, intro, rows),
+  });
+}

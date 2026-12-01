@@ -767,16 +767,21 @@
       const id = b.dataset.apptId;
       const a = APPTS.find((x) => String(x.id) === String(id)) || {};
       const what = (a.type==='survey'?'survey':a.type==='packing'?'packing day':'moving day') + ' on ' + fmtDT(a.scheduled_for);
-      if (!confirm('Remove the ' + what + '? It also comes off your Google Calendar. The customer is not emailed. This cannot be undone.')) return;
+      const notify = b.dataset.notify === '1';
+      if (notify && !QUOTE.email){ apptFlash(id, 'There is no email address for this customer, so they cannot be told. Use Remove (no email) instead.', false); return; }
+      const ask = notify
+        ? 'Cancel the ' + what + ' and email ' + QUOTE.email + ' to say it is cancelled? It also comes off your Google Calendar. This cannot be undone.'
+        : 'Remove the ' + what + '? It also comes off your Google Calendar. The customer is NOT emailed. This cannot be undone.';
+      if (!confirm(ask)) return;
       b.disabled = true;
       try {
-        const r = await api('/api/admin/appointment?id=' + encodeURIComponent(id), { method:'DELETE' });
+        const r = await api('/api/admin/appointment?id=' + encodeURIComponent(id) + (notify ? '&notify=1' : ''), { method:'DELETE' });
         const data = await r.json().catch(() => ({}));
         if (r.ok && data.ok){
           const errs = data.errors || [];
           pendingFlash = errs.length
-            ? { id:'flash-appt', msg:'Booking removed, but the calendar entry could not be removed: ' + errs.map((e) => e.message).join(' '), ok:false }
-            : { id:'flash-appt', msg:'Booking removed. No email was sent to the customer.', ok:true };
+            ? { id:'flash-appt', msg:'Booking taken off, but ' + errs.map((e) => (e.step === 'email' ? 'the cancellation email was not sent' : 'the calendar entry could not be removed') + ' (' + e.message + ')').join(' and '), ok:false }
+            : { id:'flash-appt', msg: data.emailed ? 'Booking cancelled. The customer has been emailed.' : 'Booking removed. No email was sent to the customer.', ok:true };
           await load();
         } else { apptFlash(id, 'Could not remove it: ' + (data.error || 'error'), false); b.disabled = false; }
       } catch { apptFlash(id, 'Network error, please try again.', false); b.disabled = false; }
@@ -804,7 +809,8 @@
         <div class="btn-row"><button type="button" class="btn appt-crew-save" data-appt-id="${esc(a.id)}" style="display:none;padding:7px 14px">Save crew</button></div>
         <div class="btn-row">
           <button type="button" class="btn appt-resched" data-appt-id="${esc(a.id)}" style="padding:7px 14px">Reschedule</button>
-          <button type="button" class="btn red appt-remove staff-hide" data-appt-id="${esc(a.id)}" style="padding:7px 14px">Remove</button>
+          <button type="button" class="btn red appt-remove staff-hide" data-appt-id="${esc(a.id)}" data-notify="1" style="padding:7px 14px" title="Cancels the booking and emails the customer">Cancel booking</button>
+          <button type="button" class="btn appt-remove staff-hide" data-appt-id="${esc(a.id)}" style="padding:7px 14px" title="Takes the booking off without telling the customer">Remove (no email)</button>
         </div>
         <div class="appt-resched-form" data-appt-id="${esc(a.id)}" style="display:none;margin-top:10px">
           <div class="inline">
@@ -815,7 +821,7 @@
           <p class="muted" style="font-size:12px;margin:0 0 6px">Untick to move it quietly. Your Google Calendar entry moves either way.</p>
           <div class="btn-row">
             <button type="button" class="btn appt-resched-save" data-appt-id="${esc(a.id)}" style="padding:7px 14px">Save new date</button>
-            <button type="button" class="btn appt-resched-cancel" data-appt-id="${esc(a.id)}" style="padding:7px 14px">Cancel</button>
+            <button type="button" class="btn appt-resched-cancel" data-appt-id="${esc(a.id)}" style="padding:7px 14px">Close</button>
           </div>
         </div>
         <p class="flash appt-flash" data-appt-id="${esc(a.id)}"></p>

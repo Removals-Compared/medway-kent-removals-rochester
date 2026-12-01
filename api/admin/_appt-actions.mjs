@@ -69,7 +69,9 @@ export async function rescheduleAppointment(deps, { id, scheduled_for, actor, no
   return { status: 200, body: { ok: true, appointment, errors, emailed, move_date: quote ? quote.move_date : undefined } };
 }
 
-export async function removeAppointment(deps, { id, actor }) {
+// notify === true is the "Cancel booking" button: same removal, plus an
+// email telling the customer it is cancelled. Plain "Remove" never emails.
+export async function removeAppointment(deps, { id, actor, notify = false }) {
   if (!id) return { status: 400, body: { error: 'id is required' } };
   const gone = await deps.deleteAppointment(id);
   if (!gone) return { status: 404, body: { error: 'appointment not found' } };
@@ -80,13 +82,24 @@ export async function removeAppointment(deps, { id, actor }) {
     catch (e) { errors.push({ step: 'gcal', message: String(e.message || e) }); }
   }
 
-  const label = LABEL[gone.type] || 'Booking';
-  const detail = `${label} on ${fmt(gone.scheduled_for)} removed`;
-  try { await deps.appendNote(gone.lead_id, `${detail} by ${actor} (customer not emailed)`); } catch {}
-  try {
-    const lead = await deps.getQuote(gone.lead_id);
-    await deps.logActivity({ actor, action: 'removed booking', lead_id: gone.lead_id, lead_name: lead && lead.name, detail });
-  } catch {}
+  let lead = null;
+  try { lead = await deps.getQuote(gone.lead_id); } catch {}
 
-  return { status: 200, body: { ok: true, removed: id, errors } };
+  let emailed = false;
+  if (notify === true) {
+    try {
+      if (lead && lead.email) { await deps.sendCancellationNotice(lead, gone); emailed = true; }
+      else errors.push({ step: 'email', message: 'no customer email on file' });
+    } catch (e) {
+      errors.push({ step: 'email', message: String(e.message || e) });
+    }
+  }
+
+  const label = LABEL[gone.type] || 'Booking';
+  const verb = notify === true ? 'cancelled' : 'removed';
+  const detail = `${label} on ${fmt(gone.scheduled_for)} ${verb}`;
+  try { await deps.appendNote(gone.lead_id, `${detail} by ${actor} (${emailed ? 'customer emailed the cancellation' : 'customer not emailed'})`); } catch {}
+  try { await deps.logActivity({ actor, action: `${verb} booking`, lead_id: gone.lead_id, lead_name: lead && lead.name, detail }); } catch {}
+
+  return { status: 200, body: { ok: true, removed: id, emailed, errors } };
 }
