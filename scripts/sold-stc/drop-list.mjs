@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = path.join(ROOT, 'drop-lists');
-const BASE = { name: 'Yard — Knight Templar Way, ME2 2ZE', lat: 51.384353, lng: 0.484489 };
+const BASE = { name: 'Yard — Knights Templar Way, ME2 2ZE', lat: 51.384353, lng: 0.484489 };
 
 // Rightmove OUTCODE location identifiers
 const OUTCODES = {
